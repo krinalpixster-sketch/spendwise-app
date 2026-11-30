@@ -162,16 +162,18 @@ public class UpdateManager {
     }
 
     public static void showUpdateDialog(final Activity activity, final UpdateInfo info) {
-        new AlertDialog.Builder(activity)
-                .setTitle("🚀 Update Available (v" + info.versionName + ")")
-                .setMessage(info.releaseNotes + "\n\nWould you like to update directly inside the app?")
-                .setPositiveButton("Update Now", (dialog, which) -> downloadAndInstallApk(activity, info))
-                .setNegativeButton("Later", null)
-                .show();
+        DialogHelper.showConfirmDialog(
+                activity,
+                "🚀 Update Available (v" + info.versionName + ")",
+                info.releaseNotes + "\n\nWould you like to update directly inside the app?",
+                "Update Now",
+                () -> downloadAndInstallApk(activity, info),
+                "Later",
+                false
+        );
     }
 
     private static void downloadAndInstallApk(final Activity activity, final UpdateInfo info) {
-        // Create custom progress view
         final ProgressBar pb = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
         pb.setIndeterminate(false);
         pb.setMax(100);
@@ -179,21 +181,22 @@ public class UpdateManager {
 
         final TextView tvStatus = new TextView(activity);
         tvStatus.setText("Starting download...");
-        tvStatus.setPadding(0, 20, 0, 0);
+        tvStatus.setTextColor(activity.getColor(R.color.text_secondary));
+        tvStatus.setTextSize(13);
+        tvStatus.setPadding(0, UiHelper.dpToPx(activity, 12), 0, 0);
 
         android.widget.LinearLayout layout = new android.widget.LinearLayout(activity);
         layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        layout.setPadding(60, 40, 60, 20);
         layout.addView(pb);
         layout.addView(tvStatus);
 
-        final AlertDialog progressDialog = new AlertDialog.Builder(activity)
-                .setTitle("Downloading SpendWise v" + info.versionName)
-                .setView(layout)
-                .setCancelable(false)
-                .create();
-
-        progressDialog.show();
+        final AlertDialog progressDialog = DialogHelper.showCustomDialog(
+                activity,
+                "Downloading SpendWise v" + info.versionName,
+                null,
+                layout,
+                null, null, null, null, null, null, false, false
+        );
 
         new Thread(() -> {
             try {
@@ -271,17 +274,21 @@ public class UpdateManager {
         // Check Unknown sources permission for Android 8.0+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!activity.getPackageManager().canRequestPackageInstalls()) {
-                new AlertDialog.Builder(activity)
-                        .setTitle("Install Permission Required ⚙️")
-                        .setMessage("Android requires permission to update SpendWise.\n\n1. Tap 'Enable in Settings' below\n2. Turn ON 'Allow from this source'\n3. Return here and tap 'Install Now'")
-                        .setPositiveButton("Enable in Settings", (d, w) -> {
+                DialogHelper.showCustomDialog(
+                        activity,
+                        "Install Permission Required ⚙️",
+                        "Android requires permission to update SpendWise.\n\n1. Tap 'Enable in Settings' below\n2. Turn ON 'Allow from this source'\n3. Return here and tap 'Install Now'",
+                        null,
+                        "Enable in Settings", () -> {
                             Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                     Uri.parse("package:" + activity.getPackageName()));
                             activity.startActivity(settingsIntent);
-                        })
-                        .setNeutralButton("Install Now", (d, w) -> installApk(activity, apkFile))
-                        .setNegativeButton("Cancel", null)
-                        .show();
+                        },
+                        "Cancel", null,
+                        "Install Now", () -> installApk(activity, apkFile),
+                        false,
+                        true
+                );
                 return;
             }
         }

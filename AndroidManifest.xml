@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.spendwise.app"
     android:versionCode="18"
-    android:versionName="3.0.0">
+    android:versionName="2.7.0">
 
     <uses-sdk
         android:minSdkVersion="24"

@@ -105,12 +105,13 @@ public class MainActivity extends Activity {
                 double overBy = intent.getDoubleExtra("over_by", 0.0);
                 String merchant = intent.getStringExtra("merchant");
                 double amt = intent.getDoubleExtra("amount", 0.0);
-                new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("🚨 Budget Exceeded Warning!")
-                        .setMessage("Your recent transaction of ₹" + String.format(Locale.US, "%,.2f", amt) + " at " + merchant + " has pushed your spending OVER your monthly budget limit by ₹" + String.format(Locale.US, "%,.2f", overBy) + "!\n\nPlease review your spending target.")
-                        .setPositiveButton("Adjust Budget", (d, w) -> promptChangeBudget())
-                        .setNegativeButton("OK", null)
-                        .show();
+                DialogHelper.showConfirmDialog(
+                        MainActivity.this,
+                        "🚨 Budget Exceeded Warning!",
+                        "Your recent transaction of ₹" + String.format(Locale.US, "%,.2f", amt) + " at " + merchant + " has pushed your spending OVER your monthly budget limit by ₹" + String.format(Locale.US, "%,.2f", overBy) + "!\n\nPlease review your spending target.",
+                        "Adjust Budget", () -> promptChangeBudget(),
+                        "OK", false
+                );
             }
         }
     };
@@ -217,7 +218,7 @@ public class MainActivity extends Activity {
         // Bank Breakdown
         layoutBankBars = findViewById(R.id.layout_bank_bars);
 
-        // Quick Action Buttons
+        // Quick Action Buttons + Tactile Bounce Animations
         View btnAdd = findViewById(R.id.btn_action_add);
         View btnBudget = findViewById(R.id.btn_action_budget);
         View btnTest = findViewById(R.id.btn_action_test);
@@ -227,6 +228,16 @@ public class MainActivity extends Activity {
         btnTest.setOnClickListener(v -> simulateRandomTransaction());
         btnClear.setOnClickListener(v -> confirmClearData());
 
+        UiHelper.attachBounce(btnAdd);
+        UiHelper.attachBounce(btnBudget);
+        UiHelper.attachBounce(btnTest);
+        UiHelper.attachBounce(btnClear);
+        UiHelper.attachBounce(btnMonthSelector);
+        UiHelper.attachBounce(btnPrivacyToggle);
+        UiHelper.attachBounce(btnDailySafeAllowance);
+        UiHelper.attachBounce(btnChhotaKharcha);
+        UiHelper.attachBounce(btnNoSpendStreak);
+
         // Bottom Navigation Tabs
         final android.widget.ScrollView mainScrollView = findViewById(R.id.main_scroll_view);
         View navLedger = findViewById(R.id.nav_ledger);
@@ -234,39 +245,26 @@ public class MainActivity extends Activity {
         View navBudget = findViewById(R.id.nav_budget);
         View navSettings = findViewById(R.id.nav_settings);
 
+        UiHelper.attachBounce(navLedger);
+        UiHelper.attachBounce(navInsights);
+        UiHelper.attachBounce(navBudget);
+        UiHelper.attachBounce(navSettings);
+
         navLedger.setOnClickListener(v -> {
-            UIAnimator.popView(v);
             if (mainScrollView != null) mainScrollView.smoothScrollTo(0, 0);
         });
         navInsights.setOnClickListener(v -> {
-            UIAnimator.popView(v);
             Intent intent = new Intent(MainActivity.this, InsightsActivity.class);
             intent.putExtra("selected_month", selectedMonth);
             startActivity(intent);
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         });
-        navBudget.setOnClickListener(v -> {
-            UIAnimator.popView(v);
-            promptChangeBudget();
-        });
+        navBudget.setOnClickListener(v -> promptChangeBudget());
         navSettings.setOnClickListener(v -> {
-            UIAnimator.popView(v);
             Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
             startActivity(intent);
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         });
-
-        // Attach tactile spring press bounce across interactive controls
-        UIAnimator.attachPressBounce(
-                btnAdd, btnBudget, btnTest, btnClear,
-                btnDailySafeAllowance, btnChhotaKharcha, btnNoSpendStreak,
-                btnPrivacyToggle, btnMonthSelector,
-                navLedger, navInsights, navBudget, navSettings
-        );
-
-        if (mainScrollView != null && mainScrollView.getChildCount() > 0 && mainScrollView.getChildAt(0) instanceof android.view.ViewGroup) {
-            UIAnimator.animateChildrenStaggered((android.view.ViewGroup) mainScrollView.getChildAt(0), 55);
-        }
 
         checkPermissions();
         refreshUI();
@@ -352,10 +350,11 @@ public class MainActivity extends Activity {
     }
 
     private void showPermissionSettingsDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("SMS Permission Required 🔔")
-                .setMessage("SpendWise needs SMS access to automatically read your bank & UPI transaction alerts.\n\nPlease allow the SMS permission in App Settings so SpendWise can track your spending seamlessly.")
-                .setPositiveButton("Open Settings", (dialog, which) -> {
+        DialogHelper.showConfirmDialog(
+                this,
+                "SMS Permission Required 🔔",
+                "SpendWise needs SMS access to automatically read your bank & UPI transaction alerts.\n\nPlease allow the SMS permission in App Settings so SpendWise can track your spending seamlessly.",
+                "Open Settings", () -> {
                     try {
                         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                         Uri uri = Uri.fromParts("package", getPackageName(), null);
@@ -364,10 +363,9 @@ public class MainActivity extends Activity {
                     } catch (Exception e) {
                         Toast.makeText(this, "Unable to open Settings automatically.", Toast.LENGTH_SHORT).show();
                     }
-                })
-                .setNegativeButton("Not Now", (dialog, which) -> dialog.dismiss())
-                .setCancelable(true)
-                .show();
+                },
+                "Not Now", false
+        );
     }
 
     private int getCategoryColor(String category) {
@@ -550,11 +548,7 @@ public class MainActivity extends Activity {
             sb.append("⚠️ Today's spending has exceeded the safe daily target by ₹").append(String.format(Locale.US, "%,.0f", Math.abs(safeRemainingToday))).append(". Try to adjust spending over the coming days to stay on track.");
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("🛡️ Daily Safe Limit")
-                .setMessage(sb.toString())
-                .setPositiveButton("Got It", null)
-                .show();
+        DialogHelper.showInfoDialog(this, "🛡️ Daily Safe Limit", sb.toString(), "Got It");
     }
 
     private void showChhotaKharchaDialog() {
@@ -584,12 +578,13 @@ public class MainActivity extends Activity {
         sb.append("Frequent small expenses (coffee, cab/auto, quick grocery deliveries, snacks) seem minor, but they often represent a significant percentage of total monthly spending!\n\n");
         sb.append("💡 Pro-Tip: Reducing just ₹50/day on impulse micro-spends saves ~₹1,500 every month.");
 
-        new AlertDialog.Builder(this)
-                .setTitle("☕ Micro-Spends Tracker")
-                .setMessage(sb.toString())
-                .setPositiveButton("Filter in Ledger", (d, w) -> filterMicroSpendsOnly())
-                .setNegativeButton("Close", null)
-                .show();
+        DialogHelper.showConfirmDialog(
+                this,
+                "☕ Micro-Spends Tracker",
+                sb.toString(),
+                "Filter in Ledger", this::filterMicroSpendsOnly,
+                "Close", false
+        );
     }
 
     private void filterMicroSpendsOnly() {
@@ -651,11 +646,7 @@ public class MainActivity extends Activity {
             sb.append("💡 Challenge: Try making tomorrow a ₹0 Zero-Spend Day to start a brand new streak!");
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("🔥 Zero-Spend Days Streak")
-                .setMessage(sb.toString())
-                .setPositiveButton("Challenge Accepted! 🎯", null)
-                .show();
+        DialogHelper.showInfoDialog(this, "🔥 Zero-Spend Days Streak", sb.toString(), "Challenge Accepted! 🎯");
     }
 
     private void renderCategoryBars(Map<String, Double> catMap, double totalSpent) {
@@ -829,7 +820,7 @@ public class MainActivity extends Activity {
         tvBudgetCaption.setText("Monthly target: " + formatMoneyInt(budget));
         tvRemainingBalance.setText(formatMoney(remaining));
         tvBudgetPct.setText(String.format(Locale.US, "%.0f%% left", pctLeft));
-        UIAnimator.animateProgress(pbBudget, progress);
+        UiHelper.animateProgress(pbBudget, progress);
 
         if (remaining >= 0) {
             tvBadgeStatus.setText("● On Track ⓘ");
@@ -1088,6 +1079,7 @@ public class MainActivity extends Activity {
                 });
 
                 layoutTransactions.addView(item);
+                UiHelper.animateEntrance(item, layoutTransactions.getChildCount() - 1);
             }
         }
     }
@@ -1133,11 +1125,13 @@ public class MainActivity extends Activity {
     private void showTransactionReceiptDialog(Expense exp) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40, 24, 40, 16);
+        layout.setBackgroundResource(R.drawable.input_field_bg);
+        int pad = UiHelper.dpToPx(this, 16);
+        layout.setPadding(pad, pad, pad, pad);
 
         TextView tvTitle = new TextView(this);
-        tvTitle.setText(exp.title);
-        tvTitle.setTextSize(20);
+        tvTitle.setText(ExpenseParser.getEmoji(exp.category) + "  " + exp.title);
+        tvTitle.setTextSize(18);
         tvTitle.setTextColor(getColor(R.color.text_primary));
         tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         layout.addView(tvTitle);
@@ -1147,22 +1141,26 @@ public class MainActivity extends Activity {
         tvAmt.setTextSize(26);
         tvAmt.setTextColor(getColor(R.color.accent_rose));
         tvAmt.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvAmt.setPadding(0, 8, 0, 16);
+        tvAmt.setPadding(0, UiHelper.dpToPx(this, 6), 0, UiHelper.dpToPx(this, 12));
         layout.addView(tvAmt);
 
         TextView tvDetails = new TextView(this);
         tvDetails.setText("• Category: " + exp.category + "\n• Bank / Source: " + ExpenseParser.extractBankSource(exp.rawSms) + "\n• Date & Time: " + exp.date + "\n• Status: Completed & Verified ✅");
         tvDetails.setTextColor(getColor(R.color.text_secondary));
         tvDetails.setTextSize(13);
-        tvDetails.setLineSpacing(4, 1.2f);
+        tvDetails.setLineSpacing(UiHelper.dpToPx(this, 4), 1.0f);
         layout.addView(tvDetails);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Transaction Receipt 🧾")
-                .setView(layout)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Delete", (d, w) -> performDeleteWithUndo(exp))
-                .show();
+        DialogHelper.showCustomDialog(
+                this,
+                "Transaction Receipt 🧾",
+                null,
+                layout,
+                "Close", null,
+                null, null,
+                "Delete", () -> performDeleteWithUndo(exp),
+                false, true
+        );
     }
 
     private String extractDateOnly(String dateTime) {
@@ -1220,16 +1218,15 @@ public class MainActivity extends Activity {
             }
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Select Spending Period")
-                .setSingleChoiceItems(displayList.toArray(new String[0]), checkedIndex, (dialog, which) -> {
-                    selectedMonth = rawKeys.get(which);
-                    btnMonthSelector.setText(formatMonthDisplay(selectedMonth) + " ▾");
-                    refreshUI();
-                    dialog.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        String[] items = displayList.toArray(new String[0]);
+        if (checkedIndex >= 0 && checkedIndex < items.length) {
+            items[checkedIndex] = "✓  " + items[checkedIndex];
+        }
+        DialogHelper.showChoiceDialog(this, "Select Spending Period 📅", items, which -> {
+            selectedMonth = rawKeys.get(which);
+            btnMonthSelector.setText(formatMonthDisplay(selectedMonth) + " ▾");
+            refreshUI();
+        });
     }
 
     private void showBudgetStatusExplanation() {
@@ -1264,26 +1261,32 @@ public class MainActivity extends Activity {
                     + "💡 You can tap 'Adjust Target Limit' below to increase your budget or adjust your limits.";
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton("Adjust Target Limit", (dialog, which) -> promptChangeBudget())
-                .setNegativeButton("Got it", null)
-                .show();
+        DialogHelper.showConfirmDialog(
+                this,
+                title,
+                message,
+                "Adjust Target Limit", this::promptChangeBudget,
+                "Got it", false
+        );
     }
 
     private void showAddExpenseDialog() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 20, 50, 10);
 
         final EditText etTitle = new EditText(this);
         etTitle.setHint("Merchant / Description (e.g. Swiggy, Petrol)");
+        UiHelper.styleInput(etTitle, this);
+        LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpTitle.bottomMargin = UiHelper.dpToPx(this, 10);
+        etTitle.setLayoutParams(lpTitle);
         layout.addView(etTitle);
 
         final EditText etAmount = new EditText(this);
         etAmount.setHint("Amount in ₹");
         etAmount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        UiHelper.styleInput(etAmount, this);
         layout.addView(etAmount);
 
         final String currentYm = new SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(new Date());
@@ -1336,12 +1339,16 @@ public class MainActivity extends Activity {
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, cats);
         spCategory.setAdapter(adapter);
+        spCategory.setBackgroundResource(R.drawable.input_field_bg);
+        spCategory.setPadding(UiHelper.dpToPx(this, 8), UiHelper.dpToPx(this, 6), UiHelper.dpToPx(this, 8), UiHelper.dpToPx(this, 6));
         layout.addView(spCategory);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Log Expense")
-                .setView(layout)
-                .setPositiveButton("Save", (d, w) -> {
+        DialogHelper.showCustomDialog(
+                this,
+                "Log Expense 💸",
+                null,
+                layout,
+                "Save", () -> {
                     String title = etTitle.getText().toString().trim();
                     String amtStr = etAmount.getText().toString().trim();
                     if (!title.isEmpty() && !amtStr.isEmpty()) {
@@ -1361,28 +1368,32 @@ public class MainActivity extends Activity {
                             }
                         } catch (Exception ignored) {}
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", null,
+                null, null, false, true
+        );
     }
 
     private void confirmOverBudgetExpense(String dt, String title, String cat, double amt, double overBy, double newTotal, double budget) {
-        new AlertDialog.Builder(this)
-                .setTitle("⚠️ Over Budget Validation Alert")
-                .setMessage("Logging this expense will exceed your monthly budget limit!\n\n"
+        DialogHelper.showCustomDialog(
+                this,
+                "⚠️ Over Budget Alert",
+                "Logging this expense will exceed your monthly budget limit!\n\n"
                         + "• Transaction: " + title + " (₹" + String.format(Locale.US, "%,.2f", amt) + ")\n"
                         + "• Monthly Limit: ₹" + String.format(Locale.US, "%,.2f", budget) + "\n"
                         + "• New Total Spending: ₹" + String.format(Locale.US, "%,.2f", newTotal) + "\n"
                         + "• Exceeded By: ₹" + String.format(Locale.US, "%,.2f", overBy) + "\n\n"
-                        + "Are you sure you want to log this expense anyway?")
-                .setPositiveButton("Yes, Log Anyway", (dialog, which) -> {
+                        + "Are you sure you want to log this expense anyway?",
+                null,
+                "Yes, Log Anyway", () -> {
                     db.insertExpense(dt, title, cat, amt, "Manual Cash Entry (Over Budget)");
                     refreshUI();
                     Toast.makeText(this, "⚠️ Expense logged: Over Budget by ₹" + String.format(Locale.US, "%,.0f", overBy), Toast.LENGTH_LONG).show();
-                })
-                .setNeutralButton("Adjust Budget", (dialog, which) -> promptChangeBudget())
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", null,
+                "Adjust Budget", this::promptChangeBudget,
+                true, true
+        );
     }
 
     private void simulateRandomTransaction() {
@@ -1409,12 +1420,14 @@ public class MainActivity extends Activity {
         final EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setHint(String.valueOf((int) db.getBudget()));
+        UiHelper.styleInput(input, this);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Monthly Target Limit")
-                .setMessage("Enter new monthly budget limit (₹):")
-                .setView(input)
-                .setPositiveButton("Save", (d, w) -> {
+        DialogHelper.showCustomDialog(
+                this,
+                "Monthly Target Limit 🎯",
+                "Enter new monthly budget limit (₹):",
+                input,
+                "Save", () -> {
                     String val = input.getText().toString().trim();
                     if (!val.isEmpty()) {
                         try {
@@ -1423,17 +1436,18 @@ public class MainActivity extends Activity {
                             double currentSpent = db.getTotalSpentByMonth(currentYm);
                             if (b < currentSpent) {
                                 double overBy = currentSpent - b;
-                                new AlertDialog.Builder(this)
-                                        .setTitle("⚠️ Target Lower Than Current Spend")
-                                        .setMessage("You have already spent ₹" + String.format(Locale.US, "%,.2f", currentSpent) + " this month.\n\n"
+                                DialogHelper.showConfirmDialog(
+                                        this,
+                                        "⚠️ Target Lower Than Current Spend",
+                                        "You have already spent ₹" + String.format(Locale.US, "%,.2f", currentSpent) + " this month.\n\n"
                                                 + "Setting your target to ₹" + String.format(Locale.US, "%,.2f", b) + " will immediately put you Over Budget by ₹" + String.format(Locale.US, "%,.2f", overBy) + ".\n\n"
-                                                + "Do you want to proceed?")
-                                        .setPositiveButton("Set Anyway", (dialog, which) -> {
+                                                + "Do you want to proceed?",
+                                        "Set Anyway", () -> {
                                             db.setBudget(b);
                                             refreshUI();
-                                        })
-                                        .setNegativeButton("Cancel", null)
-                                        .show();
+                                        },
+                                        "Cancel", true
+                                );
                             } else {
                                 db.setBudget(b);
                                 refreshUI();
@@ -1441,22 +1455,24 @@ public class MainActivity extends Activity {
                             }
                         } catch (Exception ignored) {}
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", null,
+                null, null, false, true
+        );
     }
 
     private void confirmClearData() {
-        new AlertDialog.Builder(this)
-                .setTitle("Reset History")
-                .setMessage("Are you sure you want to clear all recorded transactions?")
-                .setPositiveButton("Reset", (d, w) -> {
+        DialogHelper.showConfirmDialog(
+                this,
+                "Reset History 🗑️",
+                "Are you sure you want to clear all recorded transactions?",
+                "Reset", () -> {
                     db.clearAll();
                     refreshUI();
                     Toast.makeText(this, "Ledger reset.", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", true
+        );
     }
 
     private long lastUpdateCheckTime = 0;
@@ -1490,12 +1506,13 @@ public class MainActivity extends Activity {
             @Override
             public void onError(String error) {
                 if (manualTrigger) {
-                    new AlertDialog.Builder(MainActivity.this)
-                            .setTitle("Server Unreachable 📡")
-                            .setMessage("Could not connect to update server at:\n" + serverUrl + "\n\nPlease ensure your phone and Mac are on the same Wi-Fi network, or tap below to update the Server IP address.")
-                            .setPositiveButton("Change Server IP", (d, w) -> promptChangeServerIp())
-                            .setNegativeButton("OK", null)
-                            .show();
+                    DialogHelper.showConfirmDialog(
+                            MainActivity.this,
+                            "Server Unreachable 📡",
+                            "Could not connect to update server at:\n" + serverUrl + "\n\nPlease ensure your phone is online, or tap below to update the Server IP address.",
+                            "Change Server IP", () -> promptChangeServerIp(),
+                            "OK", false
+                    );
                 }
             }
         });
@@ -1519,32 +1536,28 @@ public class MainActivity extends Activity {
                 "🗑️ Reset All Transactions"
         };
 
-        new AlertDialog.Builder(this)
-                .setTitle("SpendWise Settings (v" + getAppVersionName() + ")")
-                .setItems(options, (dialog, which) -> {
-                    switch (which) {
-                        case 0:
-                            togglePrivacyMode();
-                            break;
-                        case 1:
-                            checkAppUpdates(true);
-                            break;
-                        case 2:
-                            exportExpensesToCsv();
-                            break;
-                        case 3:
-                            promptChangeServerIp();
-                            break;
-                        case 4:
-                            promptChangeBudget();
-                            break;
-                        case 5:
-                            confirmClearData();
-                            break;
-                    }
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        DialogHelper.showChoiceDialog(this, "SpendWise Settings (v" + getAppVersionName() + ")", options, which -> {
+            switch (which) {
+                case 0:
+                    togglePrivacyMode();
+                    break;
+                case 1:
+                    checkAppUpdates(true);
+                    break;
+                case 2:
+                    exportExpensesToCsv();
+                    break;
+                case 3:
+                    promptChangeServerIp();
+                    break;
+                case 4:
+                    promptChangeBudget();
+                    break;
+                case 5:
+                    confirmClearData();
+                    break;
+            }
+        });
     }
 
     private void exportExpensesToCsv() {
@@ -1591,19 +1604,22 @@ public class MainActivity extends Activity {
     private void promptChangeServerIp() {
         final EditText input = new EditText(this);
         input.setText(db.getServerUrl());
+        UiHelper.styleInput(input, this);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Update Server Address")
-                .setMessage("Enter your Mac's server address for in-app updates:")
-                .setView(input)
-                .setPositiveButton("Save", (d, w) -> {
+        DialogHelper.showCustomDialog(
+                this,
+                "Update Server Address 🌐",
+                "Enter your server address for in-app updates:",
+                input,
+                "Save", () -> {
                     String val = input.getText().toString().trim();
                     if (!val.isEmpty()) {
                         db.setServerUrl(val);
                         Toast.makeText(this, "Server updated: " + val, Toast.LENGTH_SHORT).show();
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", null,
+                null, null, false, true
+        );
     }
 }

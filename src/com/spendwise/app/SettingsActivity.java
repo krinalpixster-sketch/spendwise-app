@@ -51,21 +51,6 @@ public class SettingsActivity extends Activity {
         setupPrivacyMode();
         setupBudgetSetting();
         setupDataActions();
-
-        UIAnimator.attachPressBounce(
-                findViewById(R.id.btn_back),
-                btnThemeLight, btnThemeDark, btnThemeSystem,
-                findViewById(R.id.row_privacy_mode),
-                findViewById(R.id.row_target_budget),
-                findViewById(R.id.row_export_csv),
-                findViewById(R.id.row_reset_data)
-        );
-    }
-
-    @Override
-    public void finish() {
-        super.finish();
-        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
     }
 
     private void initViews() {
@@ -150,12 +135,14 @@ public class SettingsActivity extends Activity {
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         input.setText(String.valueOf((int) db.getBudget()));
         input.setSelection(input.getText().length());
+        UiHelper.styleInput(input, this);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Monthly Target Budget")
-                .setMessage("Set your monthly target spending limit in ₹:")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
+        DialogHelper.showCustomDialog(
+                this,
+                "Monthly Target Budget 🎯",
+                "Set your monthly target spending limit in ₹:",
+                input,
+                "Save", () -> {
                     String str = input.getText().toString().trim();
                     if (!str.isEmpty()) {
                         try {
@@ -169,9 +156,10 @@ public class SettingsActivity extends Activity {
                             Toast.makeText(this, "Invalid amount", Toast.LENGTH_SHORT).show();
                         }
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel", null,
+                null, null, false, true
+        );
     }
 
     private void setupDataActions() {
@@ -218,15 +206,24 @@ public class SettingsActivity extends Activity {
     }
 
     private void confirmClearData() {
-        new AlertDialog.Builder(this)
-                .setTitle("Reset All Transactions? 🗑️")
-                .setMessage("Are you sure you want to permanently clear all transactions from SpendWise?\n\nThis will reset your ledger, spending trends, and category charts. This action cannot be undone.")
-                .setPositiveButton("Clear Everything", (dialog, which) -> {
+        DialogHelper.showConfirmDialog(
+                this,
+                "Reset All Transactions? 🗑️",
+                "Are you sure you want to permanently clear all transactions from SpendWise?\n\nThis will reset your ledger, spending trends, and category charts. This action cannot be undone.",
+                "Clear Everything",
+                () -> {
                     db.clearAll();
                     Toast.makeText(this, "All transaction records cleared.", Toast.LENGTH_LONG).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                },
+                "Cancel",
+                true
+        );
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
     }
 
     private String getAppVersionName() {

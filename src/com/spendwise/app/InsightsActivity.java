@@ -50,20 +50,12 @@ public class InsightsActivity extends Activity {
             selectedMonth = passedMonth;
         }
 
-        View btnBack = findViewById(R.id.btn_insights_back);
-        btnBack.setOnClickListener(v -> finish());
-        UIAnimator.attachPressBounce(btnBack);
+        findViewById(R.id.btn_insights_back).setOnClickListener(v -> finish());
 
         TextView tvMonthPill = findViewById(R.id.tv_insights_month_pill);
         tvMonthPill.setText(formatMonthLabel(selectedMonth));
 
         refreshInsights();
-    }
-
-    @Override
-    public void finish() {
-        super.finish();
-        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
     }
 
     @Override
@@ -110,8 +102,8 @@ public class InsightsActivity extends Activity {
             pbCurr.setProgress(0);
             pbPrev.setProgress(0);
         } else {
-            pbCurr.setProgress((int) Math.round((currSpent / maxVal) * 100));
-            pbPrev.setProgress((int) Math.round((prevSpent / maxVal) * 100));
+            UiHelper.animateProgress(pbCurr, (int) Math.round((currSpent / maxVal) * 100));
+            UiHelper.animateProgress(pbPrev, (int) Math.round((prevSpent / maxVal) * 100));
         }
 
         if (prevSpent <= 0 && currSpent <= 0) {
@@ -167,7 +159,7 @@ public class InsightsActivity extends Activity {
         tvBudget.setText("Budget: " + formatMoney(budget));
 
         int pct = budget > 0 ? (int) Math.min(100, Math.round((projected / budget) * 100)) : 0;
-        pbForecast.setProgress(pct);
+        UiHelper.animateProgress(pbForecast, pct);
 
         if (projected <= budget) {
             double underBy = budget - projected;
@@ -302,12 +294,7 @@ public class InsightsActivity extends Activity {
             bar.setBackground(gd);
             bar.setPivotY(barHeight);
             bar.setScaleY(0f);
-            bar.animate()
-                    .scaleY(1f)
-                    .setDuration(420)
-                    .setStartDelay(i * 45L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
-                    .start();
+            bar.animate().scaleY(1f).setDuration(420).setStartDelay(i * 45L).start();
             col.addView(bar);
 
             // Day label at bottom
@@ -366,5 +353,11 @@ public class InsightsActivity extends Activity {
 
     private int dpToPx(int dp) {
         return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
     }
 }

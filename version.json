@@ -1,6 +1,6 @@
 {
   "versionCode": 18,
-  "versionName": "3.0.0",
-  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.0.0/SpendWise.apk",
-  "releaseNotes": "🎨 SpendWise v3.0.0 Premium UI & Animations Upgrade:\n• ✨ Floating Pill Bottom Dock with glowing active tab highlight\n• 💳 Upgraded Metallic Hero Card with indigo rim glow\n• 🎯 Spring Press Bounce & Ripple Feedback on every button, card & tab\n• 📊 Smooth Animated Progress Bars, Staggered Card Entrances & Growing Weekly Chart Bars\n• 🚀 Slide Transitions across Ledger, Insights & Settings"
+  "versionName": "2.7.0",
+  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v2.7.0/SpendWise.apk",
+  "releaseNotes": "🎨 SpendWise v2.7.0 Complete Premium UI Overhaul:\n• ✨ Sleek Fintech Cards & Gradient Ripple Buttons\n• 🎬 Smooth Animations: Tactile button bounce, animated progress & bar charts, staggered card entrances, and screen slide transitions\n• 🧭 Modern Bottom Tab Pill Highlight\n• 💬 Custom Rounded & Animated Popups across the entire app"
 }
