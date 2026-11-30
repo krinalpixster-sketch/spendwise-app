@@ -92,12 +92,16 @@ public class UpdateManager {
 
             for (String base : candidates) {
                 try {
-                    URL url = new URL(base + "/version.json");
+                    int timeoutMs = base.startsWith("https://") ? 10000 : 2500;
+                    String cacheBuster = "?t=" + System.currentTimeMillis();
+                    URL url = new URL(base + "/version.json" + cacheBuster);
                     Log.i(TAG, "Probing update candidate: " + url);
                     HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setUseCaches(false);
+                    conn.setRequestProperty("Cache-Control", "no-cache");
                     conn.setInstanceFollowRedirects(true);
-                    conn.setConnectTimeout(4000);
-                    conn.setReadTimeout(4000);
+                    conn.setConnectTimeout(timeoutMs);
+                    conn.setReadTimeout(timeoutMs);
                     conn.setRequestMethod("GET");
 
                     int respCode = conn.getResponseCode();
@@ -106,9 +110,10 @@ public class UpdateManager {
                         if (newLoc != null && !newLoc.isEmpty()) {
                             conn.disconnect();
                             conn = (HttpURLConnection) new URL(newLoc).openConnection();
+                            conn.setUseCaches(false);
                             conn.setInstanceFollowRedirects(true);
-                            conn.setConnectTimeout(4000);
-                            conn.setReadTimeout(4000);
+                            conn.setConnectTimeout(timeoutMs);
+                            conn.setReadTimeout(timeoutMs);
                             respCode = conn.getResponseCode();
                         }
                     }
