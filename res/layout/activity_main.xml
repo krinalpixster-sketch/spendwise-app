@@ -918,17 +918,22 @@
 
     </LinearLayout>
 
-    <!-- FIXED NATIVE BOTTOM NAVIGATION BAR (ELEVATED & HIGH CONTRAST) -->
+    <!-- FLOATING NEO-BANK PILL BOTTOM NAVIGATION DOCK -->
     <LinearLayout
         android:id="@+id/bottom_nav_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="68dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="14dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="4dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
         android:background="@drawable/bottom_nav_bg"
         android:orientation="horizontal"
-        android:elevation="12dp"
+        android:elevation="14dp"
         android:gravity="center_vertical">
 
         <!-- Tab 1: Ledger (Active) -->

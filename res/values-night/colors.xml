@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Mode (Fintech OLED Dark Palette - Cred / Revolut / Apple Wallet) -->
-    <color name="bg_dark">#080A0F</color>
-    <color name="card_hero_start">#161A26</color>
-    <color name="card_hero_end">#0F121A</color>
-    <color name="card_surface">#11141D</color>
-    <color name="card_border">#1D2230</color>
-    <color name="card_border_subtle">#151924</color>
-    <color name="card_bg">#11141D</color>
-    <color name="card_stroke">#1D2230</color>
-    <color name="progress_track">#1A1F2C</color>
-    <color name="divider_color">#1D2230</color>
-    <color name="theme_selector_unselected">#0B0E15</color>
-    <color name="theme_selector_selected">#6366F1</color>
-    
-    <color name="accent_emerald">#10B981</color>
-    <color name="accent_rose">#F43F5E</color>
-    <color name="accent_indigo">#6366F1</color>
-    <color name="primary_indigo">#6366F1</color>
-    <color name="accent_cyan">#38BDF8</color>
-    <color name="accent_purple">#8B5CF6</color>
-    <color name="accent_amber">#F59E0B</color>
-    <color name="accent_coral">#FB923C</color>
-    <color name="accent_orange">#F97316</color>
+    <!-- Neo-Bank Dark Mode (CRED / Jupiter Matte Obsidian + Neon Accents) -->
+    <color name="bg_dark">#06070B</color>
+    <color name="card_hero_start">#141928</color>
+    <color name="card_hero_end">#0B0E17</color>
+    <color name="card_surface">#0F121A</color>
+    <color name="card_border">#1F2638</color>
+    <color name="card_border_subtle">#171C2A</color>
+    <color name="card_bg">#0F121A</color>
+    <color name="card_stroke">#1F2638</color>
+    <color name="progress_track">#1B2132</color>
+    <color name="divider_color">#1B2132</color>
+    <color name="theme_selector_unselected">#0A0C12</color>
+    <color name="theme_selector_selected">#7C5CFF</color>
 
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#8E95A5</color>
-    <color name="text_muted">#4E5463</color>
+    <color name="accent_emerald">#00E5A3</color>
+    <color name="accent_rose">#FF4D6D</color>
+    <color name="accent_indigo">#7C5CFF</color>
+    <color name="primary_indigo">#7C5CFF</color>
+    <color name="accent_cyan">#22D3EE</color>
+    <color name="accent_purple">#9D7BFF</color>
+    <color name="accent_amber">#FFB020</color>
+    <color name="accent_coral">#FF7A45</color>
+    <color name="accent_orange">#FF7A45</color>
+
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#525E75</color>
     <color name="white">#FFFFFF</color>
 </resources>

@@ -26,8 +26,8 @@ public final class R {
     public static final int accent_purple=0x7f020006;
     public static final int accent_rose=0x7f020007;
     /**
-     * Light Mode (Fintech Minimal Apple Wallet / Revolut Style)
-     * Dark Mode (Fintech OLED Dark Palette - Cred / Revolut / Apple Wallet)
+     * Neo-Bank Light Mode (Jupiter Crisp Minimal)
+     * Neo-Bank Dark Mode (CRED / Jupiter Matte Obsidian + Neon Accents)
      */
     public static final int bg_dark=0x7f020008;
     public static final int card_bg=0x7f020009;
