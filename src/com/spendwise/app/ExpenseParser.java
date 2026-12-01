@@ -32,20 +32,26 @@ public class ExpenseParser {
         }
         String textLower = smsText.toLowerCase();
 
-        // Skip OTPs, failed/declined transactions, or UPI collect requests
-        if (textLower.contains("otp") || textLower.contains("one time password")
-                || textLower.contains("failed") || textLower.contains("declined")
-                || textLower.contains("insufficient") || textLower.contains("has requested")) {
+        // Skip OTPs, failed/declined transactions, policy advisories, promos, reminders, and future-tense alerts
+        if (matches(textLower,
+                "otp", "one time password", "failed", "declined", "insufficient",
+                "has requested", "unsuccessful", "reversed",
+                "will stop", "will be debited", "will be deducted", "will be charged",
+                "effective from", "w.e.f", "sms alerts", "email alerts", "discontinue", "policy",
+                "up to rs", "upto rs", "up to inr", "upto inr", "up to ₹", "upto ₹",
+                "cashback", "discount", "offer", "voucher", "reward", "pre-approved",
+                "apply now", "click here", "unsubscribe", "credit limit", "minimum due",
+                "due date", "bill generated", "statement generated", "scheduled", "upcoming",
+                "mandate", "reminder")) {
             return null;
         }
 
-        // Check if message is a debit/spent notification
-        boolean hasDebitKeyword = textLower.contains("debit") || textLower.contains("spent")
+        // Check if message is a completed debit/spent transaction (past-tense verbs only)
+        boolean hasDebitKeyword = textLower.contains("debited") || textLower.contains("spent")
                 || textLower.contains("paid") || textLower.contains("sent")
                 || textLower.contains("transferred") || textLower.contains("deducted")
-                || textLower.contains("withdrawn") || textLower.contains("purchase")
-                || textLower.contains("charged") || textLower.contains("payment of")
-                || textLower.contains(" dr ") || textLower.contains("txn");
+                || textLower.contains("withdrawn") || textLower.contains("purchased")
+                || textLower.contains("charged") || textLower.contains(" dr ");
 
         // Skip pure credit/refund/salary unless a clear debit/spend keyword is present
         boolean hasCreditOnly = textLower.contains("credited") || textLower.contains("deposit")

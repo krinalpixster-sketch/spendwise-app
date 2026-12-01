@@ -1,6 +1,6 @@
 {
-  "versionCode": 321,
-  "versionName": "3.2.1",
-  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.2.1/SpendWise.apk",
-  "releaseNotes": "⚡ SpendWise v3.2.1 Real-Time SMS & Notification Fix:\n• 🏦 Supports ALL Indian Bank & UPI SMS formats (including HDFC 'Sent Rs...', Kotak, SBI, Axis, ICICI)\n• 🔄 Auto-Sync Inbox Fallback: Automatically imports any missed real bank SMS from last 48 hours on app open\n• 🔔 Android 14 Notification & Broadcast delivery fix"
+  "versionCode": 322,
+  "versionName": "3.2.2",
+  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.2.2/SpendWise.apk",
+  "releaseNotes": "🛡️ SpendWise v3.2.2 Smart SMS Filter Fix:\n• 🚫 Ignores Bank Policy Updates, Advisory Notices ('HDFC will stop UPI SMS alerts up to Rs.500'), Cashback Offers, Reminders & OTPs\n• ✅ Only logs genuine completed debit/spend transactions"
 }
