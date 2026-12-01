@@ -23,31 +23,47 @@ public class ExpenseParser {
     }
 
     public static ParsedResult parse(String smsText) {
+        return parse(smsText, System.currentTimeMillis());
+    }
+
+    public static ParsedResult parse(String smsText, long timestampMillis) {
         if (smsText == null || smsText.trim().isEmpty()) {
             return null;
         }
         String textLower = smsText.toLowerCase();
 
+        // Skip OTPs, failed/declined transactions, or UPI collect requests
+        if (textLower.contains("otp") || textLower.contains("one time password")
+                || textLower.contains("failed") || textLower.contains("declined")
+                || textLower.contains("insufficient") || textLower.contains("has requested")) {
+            return null;
+        }
+
         // Check if message is a debit/spent notification
         boolean hasDebitKeyword = textLower.contains("debit") || textLower.contains("spent")
-                || textLower.contains("paid") || textLower.contains("transferred")
-                || textLower.contains("deducted") || textLower.contains("dr")
-                || textLower.contains("txn") || textLower.contains("upi");
+                || textLower.contains("paid") || textLower.contains("sent")
+                || textLower.contains("transferred") || textLower.contains("deducted")
+                || textLower.contains("withdrawn") || textLower.contains("purchase")
+                || textLower.contains("charged") || textLower.contains("payment of")
+                || textLower.contains(" dr ") || textLower.contains("txn");
 
-        // Skip credit/refund/salary unless debit is explicitly present
-        if (textLower.contains("credited") || textLower.contains("deposit")) {
-            if (!textLower.contains("debited")) {
-                return null;
-            }
+        // Skip pure credit/refund/salary unless a clear debit/spend keyword is present
+        boolean hasCreditOnly = textLower.contains("credited") || textLower.contains("deposit")
+                || textLower.contains("received") || textLower.contains("refund");
+        boolean hasExplicitSpend = textLower.contains("debited") || textLower.contains("sent")
+                || textLower.contains("paid") || textLower.contains("spent")
+                || textLower.contains("deducted") || textLower.contains("withdrawn");
+        if (hasCreditOnly && !hasExplicitSpend) {
+            return null;
         }
 
         if (!hasDebitKeyword) {
             return null;
         }
 
-        // 1. Extract Amount
+        // 1. Extract Amount (supports Rs.150, INR 150, ₹150, debited by/for/with 150)
         Pattern amtPattern = Pattern.compile(
-                "(?:rs\\.?|inr|₹|debited\\s+by|spent\\s+rs\\.?|paid\\s+rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)",
+                "(?:rs\\.?|inr|₹|debited\\s+(?:by|for|with)|spent\\s+rs\\.?|paid\\s+rs\\.?|sent\\s+rs\\.?)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)",
                 Pattern.CASE_INSENSITIVE
         );
         Matcher amtMatcher = amtPattern.matcher(smsText);
@@ -89,7 +105,7 @@ public class ExpenseParser {
 
         // 4. Date & Time
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.US);
-        String dateStr = sdf.format(new Date());
+        String dateStr = sdf.format(new Date(timestampMillis));
 
         return new ParsedResult(amount, title, category, dateStr);
     }

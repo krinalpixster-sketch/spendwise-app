@@ -268,8 +268,11 @@ public class MainActivity extends Activity {
 
         checkPermissions();
         refreshUI();
+        syncRecentSmsFromInbox();
         checkAppUpdates(false);
     }
+
+    private long lastInboxSyncTime = 0;
 
     @Override
     protected void onResume() {
@@ -286,6 +289,7 @@ public class MainActivity extends Activity {
         }
         checkPermissions();
         refreshUI();
+        syncRecentSmsFromInbox();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(updateReceiver, new IntentFilter(SmsReceiver.ACTION_UPDATE_UI), Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -303,8 +307,62 @@ public class MainActivity extends Activity {
     }
 
     private void checkPermissions() {
-        boolean hasSms = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        bannerPermission.setVisibility(hasSms ? View.GONE : View.VISIBLE);
+        boolean hasReceive = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean hasRead = checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean hasNotif = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        bannerPermission.setVisibility((hasReceive && hasRead && hasNotif) ? View.GONE : View.VISIBLE);
+    }
+
+    private void syncRecentSmsFromInbox() {
+        if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastInboxSyncTime < 15000) {
+            return;
+        }
+        lastInboxSyncTime = now;
+
+        new Thread(() -> {
+            int importedCount = 0;
+            android.database.Cursor cursor = null;
+            try {
+                long cutoff = System.currentTimeMillis() - (48L * 60L * 60L * 1000L);
+                cursor = getContentResolver().query(
+                        Uri.parse("content://sms/inbox"),
+                        new String[]{"body", "date"},
+                        "date >= ?",
+                        new String[]{String.valueOf(cutoff)},
+                        "date ASC"
+                );
+                if (cursor != null && cursor.moveToFirst()) {
+                    do {
+                        String body = cursor.getString(0);
+                        long dateMillis = cursor.getLong(1);
+                        if (body == null || body.trim().isEmpty()) continue;
+                        if (db.hasRawSms(body)) continue;
+
+                        ExpenseParser.ParsedResult res = ExpenseParser.parse(body, dateMillis);
+                        if (res != null) {
+                            db.insertExpense(res.date, res.title, res.category, res.amount, body);
+                            importedCount++;
+                        }
+                    } while (cursor.moveToNext());
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+
+            if (importedCount > 0) {
+                final int count = importedCount;
+                runOnUiThread(() -> {
+                    refreshUI();
+                    Toast.makeText(this, "⚡ Synced " + count + " new SMS transaction(s)!", Toast.LENGTH_SHORT).show();
+                });
+            }
+        }).start();
     }
 
     private void requestPermissions() {

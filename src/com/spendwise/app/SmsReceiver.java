@@ -66,6 +66,7 @@ public class SmsReceiver extends BroadcastReceiver {
 
         // Broadcast to MainActivity if active
         Intent updateIntent = new Intent(ACTION_UPDATE_UI);
+        updateIntent.setPackage(context.getPackageName());
         updateIntent.putExtra("is_over_budget", isOverBudget);
         updateIntent.putExtra("over_by", overBy);
         updateIntent.putExtra("merchant", res.title);
@@ -122,6 +123,12 @@ public class SmsReceiver extends BroadcastReceiver {
                 .setContentIntent(pi)
                 .setAutoCancel(true);
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.w("SpendWise", "POST_NOTIFICATIONS not granted; skipping notification.");
+                return;
+            }
+        }
         nm.notify((int) System.currentTimeMillis(), builder.build());
     }
 }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 320,
-  "versionName": "3.2.0",
-  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.2.0/SpendWise.apk",
-  "releaseNotes": "🏦 SpendWise v3.2.0 Neo-Bank UI Redesign (CRED / Jupiter Style):\n• 🎨 Obsidian Matte Dark & Crisp Jupiter Light Palette with Neon Mint & Electric Violet accents\n• 🛸 Floating Pill Bottom Navigation Dock\n• 💎 Sleek 26dp Hero Card, Squircle Action Buttons & Polished Transaction Cards\n• 💬 Custom Rounded & Animated Popups across the entire app"
+  "versionCode": 321,
+  "versionName": "3.2.1",
+  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.2.1/SpendWise.apk",
+  "releaseNotes": "⚡ SpendWise v3.2.1 Real-Time SMS & Notification Fix:\n• 🏦 Supports ALL Indian Bank & UPI SMS formats (including HDFC 'Sent Rs...', Kotak, SBI, Axis, ICICI)\n• 🔄 Auto-Sync Inbox Fallback: Automatically imports any missed real bank SMS from last 48 hours on app open\n• 🔔 Android 14 Notification & Broadcast delivery fix"
 }

@@ -217,6 +217,15 @@ public class SpendWiseDbHelper extends SQLiteOpenHelper {
         return db.delete(TABLE_EXPENSES, "id = ?", new String[]{String.valueOf(id)}) > 0;
     }
 
+    public boolean hasRawSms(String rawSms) {
+        if (rawSms == null || rawSms.trim().isEmpty()) return false;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT 1 FROM " + TABLE_EXPENSES + " WHERE raw_sms = ? LIMIT 1", new String[]{rawSms});
+        boolean exists = c.moveToFirst();
+        c.close();
+        return exists;
+    }
+
     public void clearAll() {
         SQLiteDatabase db = this.getWritableDatabase();
         db.execSQL("DELETE FROM " + TABLE_EXPENSES);
