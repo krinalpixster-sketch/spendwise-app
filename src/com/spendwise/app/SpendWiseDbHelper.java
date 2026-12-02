@@ -14,10 +14,27 @@ import java.util.Map;
 public class SpendWiseDbHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "spendwise.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     private static final String TABLE_EXPENSES = "expenses";
     private static final String TABLE_SETTINGS = "settings";
+    private static final String TABLE_RECURRING = "recurring_bills";
+
+    public static class RecurringBill {
+        public int id;
+        public String title;
+        public String category;
+        public double amount;
+        public int dueDay;
+
+        public RecurringBill(int id, String title, String category, double amount, int dueDay) {
+            this.id = id;
+            this.title = title;
+            this.category = category;
+            this.amount = amount;
+            this.dueDay = dueDay;
+        }
+    }
 
     public SpendWiseDbHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -40,13 +57,24 @@ public class SpendWiseDbHelper extends SQLiteOpenHelper {
         // Default monthly budget & update server
         db.execSQL("INSERT OR IGNORE INTO " + TABLE_SETTINGS + " (key, value) VALUES ('budget', '25000')");
         db.execSQL("INSERT OR IGNORE INTO " + TABLE_SETTINGS + " (key, value) VALUES ('server_url', 'https://atm-opera-crew-heel.trycloudflare.com')");
+
+        createRecurringBillsTable(db);
+    }
+
+    private void createRecurringBillsTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_RECURRING + " (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "title TEXT NOT NULL, " +
+                "category TEXT NOT NULL, " +
+                "amount REAL NOT NULL, " +
+                "due_day INTEGER NOT NULL)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_EXPENSES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SETTINGS);
-        onCreate(db);
+        if (oldVersion < 2) {
+            createRecurringBillsTable(db);
+        }
     }
 
     public long insertExpense(String date, String title, String category, double amount, String rawSms) {
@@ -212,9 +240,63 @@ public class SpendWiseDbHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict(TABLE_SETTINGS, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
+    public boolean updateExpense(int id, String title, String category, double amount) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("title", title);
+        cv.put("category", category);
+        cv.put("amount", amount);
+        return db.update(TABLE_EXPENSES, cv, "id = ?", new String[]{String.valueOf(id)}) > 0;
+    }
+
     public boolean deleteExpense(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete(TABLE_EXPENSES, "id = ?", new String[]{String.valueOf(id)}) > 0;
+    }
+
+    public long insertRecurringBill(String title, String category, double amount, int dueDay) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("title", title);
+        cv.put("category", category);
+        cv.put("amount", amount);
+        cv.put("due_day", dueDay);
+        return db.insert(TABLE_RECURRING, null, cv);
+    }
+
+    public List<RecurringBill> getAllRecurringBills() {
+        List<RecurringBill> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT id, title, category, amount, due_day FROM " + TABLE_RECURRING + " ORDER BY due_day ASC", null);
+        if (c.moveToFirst()) {
+            do {
+                list.add(new RecurringBill(
+                        c.getInt(0),
+                        c.getString(1),
+                        c.getString(2),
+                        c.getDouble(3),
+                        c.getInt(4)
+                ));
+            } while (c.moveToNext());
+        }
+        c.close();
+        return list;
+    }
+
+    public boolean deleteRecurringBill(int id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        return db.delete(TABLE_RECURRING, "id = ?", new String[]{String.valueOf(id)}) > 0;
+    }
+
+    public double getTotalRecurringBills() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT SUM(amount) FROM " + TABLE_RECURRING, null);
+        double total = 0.0;
+        if (c.moveToFirst() && !c.isNull(0)) {
+            total = c.getDouble(0);
+        }
+        c.close();
+        return total;
     }
 
     public boolean hasRawSms(String rawSms) {

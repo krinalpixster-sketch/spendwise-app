@@ -124,6 +124,21 @@ public class SettingsActivity extends Activity {
         });
 
         findViewById(R.id.row_privacy_mode).setOnClickListener(v -> switchPrivacy.toggle());
+
+        Switch switchAppLock = findViewById(R.id.switch_app_lock);
+        if (switchAppLock != null) {
+            switchAppLock.setChecked(AppLockHelper.isAppLockEnabled(this));
+            switchAppLock.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked && !AppLockHelper.isDeviceSecure(this)) {
+                    buttonView.setChecked(false);
+                    Toast.makeText(this, "Please set up a Fingerprint or PIN in Phone Settings first.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                AppLockHelper.setAppLockEnabled(this, isChecked);
+                Toast.makeText(this, isChecked ? "Biometric App Lock Enabled 🔒" : "App Lock Disabled", Toast.LENGTH_SHORT).show();
+            });
+            findViewById(R.id.row_app_lock).setOnClickListener(v -> switchAppLock.toggle());
+        }
     }
 
     private void setupBudgetSetting() {

@@ -2,7 +2,9 @@ package com.spendwise.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -13,10 +15,14 @@ import android.widget.TextView;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class InsightsActivity extends Activity {
 
@@ -71,6 +77,8 @@ public class InsightsActivity extends Activity {
         renderMonthComparison();
         renderMonthEndForecast(currentYm);
         renderWeeklyPattern();
+        renderTopMerchants();
+        renderRecurringCard();
     }
 
     private void renderMonthComparison() {
@@ -349,6 +357,137 @@ public class InsightsActivity extends Activity {
             if (d != null) return outFmt.format(d);
         } catch (Exception ignored) {}
         return ym;
+    }
+
+    private static class MerchantStat {
+        String name;
+        String category;
+        double total;
+        int count;
+
+        MerchantStat(String name, String category) {
+            this.name = name;
+            this.category = category;
+        }
+    }
+
+    private void renderTopMerchants() {
+        LinearLayout container = findViewById(R.id.layout_top_merchants);
+        if (container == null) return;
+        container.removeAllViews();
+
+        List<Expense> expenses = db.getExpensesByMonth(selectedMonth);
+        if (expenses.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("No transactions recorded for " + formatMonthLabel(selectedMonth) + " yet.");
+            empty.setTextColor(getColor(R.color.text_secondary));
+            empty.setTextSize(13);
+            container.addView(empty);
+            return;
+        }
+
+        Map<String, MerchantStat> map = new HashMap<>();
+        double grandTotal = 0;
+        for (Expense e : expenses) {
+            grandTotal += e.amount;
+            String key = (e.title != null && !e.title.trim().isEmpty()) ? e.title.trim() : "Unknown";
+            String normKey = key.toLowerCase();
+            MerchantStat stat = map.get(normKey);
+            if (stat == null) {
+                stat = new MerchantStat(key, e.category);
+                map.put(normKey, stat);
+            }
+            stat.total += e.amount;
+            stat.count++;
+        }
+
+        List<MerchantStat> list = new ArrayList<>(map.values());
+        Collections.sort(list, (a, b) -> Double.compare(b.total, a.total));
+
+        int limit = Math.min(5, list.size());
+        double topTotal = list.get(0).total;
+
+        for (int i = 0; i < limit; i++) {
+            MerchantStat m = list.get(i);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i < limit - 1) rLp.bottomMargin = dpToPx(14);
+            row.setLayoutParams(rLp);
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView tvRank = new TextView(this);
+            tvRank.setText("#" + (i + 1));
+            tvRank.setTextSize(11);
+            tvRank.setTypeface(null, Typeface.BOLD);
+            tvRank.setTextColor(i == 0 ? getColor(R.color.accent_indigo) : getColor(R.color.text_secondary));
+            tvRank.setPadding(0, 0, dpToPx(8), 0);
+            top.addView(tvRank);
+
+            TextView tvName = new TextView(this);
+            tvName.setText(ExpenseParser.getEmoji(m.category) + "  " + m.name);
+            tvName.setTextSize(14);
+            tvName.setTypeface(null, Typeface.BOLD);
+            tvName.setTextColor(getColor(R.color.text_primary));
+            tvName.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(tvName);
+
+            int sharePct = grandTotal > 0 ? (int) Math.round((m.total / grandTotal) * 100) : 0;
+            TextView tvAmt = new TextView(this);
+            tvAmt.setText(formatMoney(m.total) + " (" + sharePct + "%)");
+            tvAmt.setTextSize(13);
+            tvAmt.setTypeface(null, Typeface.BOLD);
+            tvAmt.setTextColor(getColor(R.color.text_primary));
+            top.addView(tvAmt);
+            row.addView(top);
+
+            TextView tvCount = new TextView(this);
+            tvCount.setText(m.count + (m.count == 1 ? " transaction" : " transactions"));
+            tvCount.setTextSize(11);
+            tvCount.setTextColor(getColor(R.color.text_secondary));
+            tvCount.setPadding(0, dpToPx(2), 0, dpToPx(6));
+            row.addView(tvCount);
+
+            ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            pb.setMax(100);
+            int barPct = topTotal > 0 ? (int) Math.round((m.total / topTotal) * 100) : 0;
+            pb.setProgress(0);
+            pb.getProgressDrawable().setTint(i == 0 ? getColor(R.color.accent_indigo) : getColor(R.color.accent_cyan));
+            pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.progress_track)));
+            pb.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(6)));
+            row.addView(pb);
+            UiHelper.animateProgress(pb, barPct);
+
+            container.addView(row);
+        }
+    }
+
+    private void renderRecurringCard() {
+        View card = findViewById(R.id.card_insights_recurring);
+        TextView tvTotal = findViewById(R.id.tv_insights_recurring_total);
+        TextView tvSub = findViewById(R.id.tv_insights_recurring_sub);
+        if (card == null || tvTotal == null || tvSub == null) return;
+
+        List<SpendWiseDbHelper.RecurringBill> bills = db.getAllRecurringBills();
+        double total = db.getTotalRecurringBills();
+
+        tvTotal.setText(formatMoney(total) + " / month");
+        if (bills.isEmpty()) {
+            tvSub.setText("Tap to track Netflix, Wi-Fi, Rent & Bills");
+        } else {
+            tvSub.setText(bills.size() + (bills.size() == 1 ? " active bill tracked" : " active bills tracked"));
+        }
+
+        UiHelper.attachBounce(card);
+        card.setOnClickListener(v -> {
+            startActivity(new Intent(InsightsActivity.this, RecurringActivity.class));
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+        });
     }
 
     private int dpToPx(int dp) {

@@ -170,6 +170,13 @@ public class MainActivity extends Activity {
             btnUndoDelete.setOnClickListener(v -> undoLastDelete());
         }
 
+        View btnUnlock = findViewById(R.id.btn_unlock_app);
+        if (btnUnlock != null) {
+            UiHelper.attachBounce(btnUnlock);
+            btnUnlock.setOnClickListener(v -> triggerAppLockAuth());
+        }
+        checkAndEnforceAppLock();
+
         btnMonthSelector = findViewById(R.id.btn_month_selector);
         selectedMonth = new SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(new Date());
         btnMonthSelector.setText(formatMonthDisplay(selectedMonth) + " ▾");
@@ -269,6 +276,7 @@ public class MainActivity extends Activity {
         checkPermissions();
         refreshUI();
         syncRecentSmsFromInbox();
+        checkAndEnforceAppLock();
         checkAppUpdates(false);
     }
 
@@ -290,6 +298,7 @@ public class MainActivity extends Activity {
         checkPermissions();
         refreshUI();
         syncRecentSmsFromInbox();
+        checkAndEnforceAppLock();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(updateReceiver, new IntentFilter(SmsReceiver.ACTION_UPDATE_UI), Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -304,6 +313,42 @@ public class MainActivity extends Activity {
         try {
             unregisterReceiver(updateReceiver);
         } catch (Exception ignored) {}
+    }
+
+    private void checkAndEnforceAppLock() {
+        View shield = findViewById(R.id.layout_app_lock_shield);
+        if (shield == null) return;
+        if (AppLockHelper.isAppLockEnabled(this) && !AppLockHelper.isSessionUnlocked) {
+            shield.setVisibility(View.VISIBLE);
+            triggerAppLockAuth();
+        } else {
+            shield.setVisibility(View.GONE);
+        }
+    }
+
+    private void triggerAppLockAuth() {
+        AppLockHelper.authenticate(this, new AppLockHelper.AuthCallback() {
+            @Override
+            public void onSuccess() {
+                View shield = findViewById(R.id.layout_app_lock_shield);
+                if (shield != null) shield.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Toast.makeText(MainActivity.this, "Tap 'Unlock Now' to continue", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == AppLockHelper.REQ_KEYGUARD_UNLOCK && resultCode == RESULT_OK) {
+            AppLockHelper.isSessionUnlocked = true;
+            View shield = findViewById(R.id.layout_app_lock_shield);
+            if (shield != null) shield.setVisibility(View.GONE);
+        }
     }
 
     private void checkPermissions() {
@@ -1215,9 +1260,79 @@ public class MainActivity extends Activity {
                 null,
                 layout,
                 "Close", null,
-                null, null,
+                "Edit ✏️", () -> showEditExpenseDialog(exp),
                 "Delete", () -> performDeleteWithUndo(exp),
                 false, true
+        );
+    }
+
+    private void showEditExpenseDialog(Expense exp) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+
+        final EditText etTitle = new EditText(this);
+        etTitle.setHint("Merchant / Description");
+        etTitle.setText(exp.title);
+        UiHelper.styleInput(etTitle, this);
+        LinearLayout.LayoutParams lpTitle = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpTitle.bottomMargin = UiHelper.dpToPx(this, 10);
+        etTitle.setLayoutParams(lpTitle);
+        layout.addView(etTitle);
+
+        final EditText etAmount = new EditText(this);
+        etAmount.setHint("Amount in ₹");
+        etAmount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        etAmount.setText(String.format(Locale.US, "%.2f", exp.amount));
+        UiHelper.styleInput(etAmount, this);
+        LinearLayout.LayoutParams lpAmt = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpAmt.bottomMargin = UiHelper.dpToPx(this, 10);
+        etAmount.setLayoutParams(lpAmt);
+        layout.addView(etAmount);
+
+        final Spinner spCategory = new Spinner(this);
+        String[] cats = new String[]{
+                "🍔 Food & Dining", "🛒 Groceries", "🚗 Travel & Commute",
+                "🛍️ Shopping", "💡 Bills & Utilities", "🎬 Entertainment",
+                "💊 Health & Medical", "💼 Work & Education", "📦 Others"
+        };
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, cats);
+        spCategory.setAdapter(adapter);
+        for (int i = 0; i < cats.length; i++) {
+            if (cats[i].equalsIgnoreCase(exp.category)) {
+                spCategory.setSelection(i);
+                break;
+            }
+        }
+        spCategory.setBackgroundResource(R.drawable.input_field_bg);
+        spCategory.setPadding(UiHelper.dpToPx(this, 8), UiHelper.dpToPx(this, 6), UiHelper.dpToPx(this, 8), UiHelper.dpToPx(this, 6));
+        layout.addView(spCategory);
+
+        DialogHelper.showCustomDialog(
+                this,
+                "Edit Transaction ✏️",
+                null,
+                layout,
+                "Save Changes", () -> {
+                    String newTitle = etTitle.getText().toString().trim();
+                    String amtStr = etAmount.getText().toString().trim();
+                    if (!newTitle.isEmpty() && !amtStr.isEmpty()) {
+                        try {
+                            double newAmt = Double.parseDouble(amtStr);
+                            if (newAmt > 0) {
+                                String newCat = spCategory.getSelectedItem().toString();
+                                db.updateExpense(exp.id, newTitle, newCat, newAmt);
+                                refreshUI();
+                                Toast.makeText(this, "Updated: " + newTitle, Toast.LENGTH_SHORT).show();
+                            }
+                        } catch (Exception ignored) {
+                            Toast.makeText(this, "Invalid amount", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                },
+                "Cancel", null,
+                null, null, false, true
         );
     }
 

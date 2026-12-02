@@ -1,6 +1,6 @@
 {
-  "versionCode": 322,
-  "versionName": "3.2.2",
-  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.2.2/SpendWise.apk",
-  "releaseNotes": "🛡️ SpendWise v3.2.2 Smart SMS Filter Fix:\n• 🚫 Ignores Bank Policy Updates, Advisory Notices ('HDFC will stop UPI SMS alerts up to Rs.500'), Cashback Offers, Reminders & OTPs\n• ✅ Only logs genuine completed debit/spend transactions"
+  "versionCode": 330,
+  "versionName": "3.3.0",
+  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.3.0/SpendWise.apk",
+  "releaseNotes": "🚀 SpendWise v3.3.0 Power Suite:\n• ✏️ Edit Transactions: Fix merchant name, category, or amount directly from any Transaction Receipt\n• 🔒 Biometric App Lock: Fingerprint / Face / PIN protection toggle in Settings\n• 🔁 Recurring Bills & Subscriptions: Track fixed monthly bills & auto-detect repeat merchants\n• 🏪 Top Merchants Leaderboard: See your Top 5 spending places in Insights"
 }
