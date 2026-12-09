@@ -1,6 +1,6 @@
 {
-  "versionCode": 330,
-  "versionName": "3.3.0",
-  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.3.0/SpendWise.apk",
-  "releaseNotes": "🚀 SpendWise v3.3.0 Power Suite:\n• ✏️ Edit Transactions: Fix merchant name, category, or amount directly from any Transaction Receipt\n• 🔒 Biometric App Lock: Fingerprint / Face / PIN protection toggle in Settings\n• 🔁 Recurring Bills & Subscriptions: Track fixed monthly bills & auto-detect repeat merchants\n• 🏪 Top Merchants Leaderboard: See your Top 5 spending places in Insights"
+  "versionCode": 331,
+  "versionName": "3.3.1",
+  "apkUrl": "https://github.com/krinalpixster-sketch/spendwise-app/releases/download/v3.3.1/SpendWise.apk",
+  "releaseNotes": "🔔 SpendWise v3.3.1 Notification Alert Fix:\n• 💎 Clean 24dp monochrome notification icon + BigTextStyle alerts\n• 🔔 Notifications now trigger for BOTH live background SMS and auto-synced inbox transactions\n• ⚡ High-priority alert channel with sound & vibration"
 }

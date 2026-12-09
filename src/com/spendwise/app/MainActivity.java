@@ -390,7 +390,14 @@ public class MainActivity extends Activity {
 
                         ExpenseParser.ParsedResult res = ExpenseParser.parse(body, dateMillis);
                         if (res != null) {
+                            String ym = res.date != null && res.date.length() >= 7 ? res.date.substring(0, 7) : "";
+                            double spentBefore = db.getTotalSpentByMonth(ym);
+                            double budget = db.getBudget();
                             db.insertExpense(res.date, res.title, res.category, res.amount, body);
+                            double totalAfter = spentBefore + res.amount;
+                            boolean isOver = budget > 0 && totalAfter > budget;
+                            double overBy = isOver ? (totalAfter - budget) : 0.0;
+                            SmsReceiver.showNotification(this, res, isOver, overBy, budget);
                             importedCount++;
                         }
                     } while (cursor.moveToNext());

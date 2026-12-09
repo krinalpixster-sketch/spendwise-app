@@ -76,7 +76,7 @@ public class SmsReceiver extends BroadcastReceiver {
         return true;
     }
 
-    private static void showNotification(Context context, ExpenseParser.ParsedResult res, boolean isOverBudget, double overBy, double budget) {
+    public static void showNotification(Context context, ExpenseParser.ParsedResult res, boolean isOverBudget, double overBy, double budget) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
@@ -117,9 +117,12 @@ public class SmsReceiver extends BroadcastReceiver {
             builder = new android.app.Notification.Builder(context);
         }
 
-        builder.setSmallIcon(R.drawable.ic_launcher)
+        builder.setSmallIcon(R.drawable.ic_notif_gem)
                 .setContentTitle(title)
                 .setContentText(text)
+                .setStyle(new android.app.Notification.BigTextStyle().bigText(text))
+                .setDefaults(android.app.Notification.DEFAULT_ALL)
+                .setPriority(android.app.Notification.PRIORITY_HIGH)
                 .setContentIntent(pi)
                 .setAutoCancel(true);
 
